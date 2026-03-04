@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>아이온 제작 계산기</title>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c14;
+    --surface: #111520;
+    --surface2: #181d2e;
+    --border: #2a3050;
+    --gold: #c9a84c;
+    --gold2: #f0d080;
+    --blue: #4a8fff;
+    --green: #4ecb71;
+    --red: #ff5a5a;
+    --text: #dde4f8;
+    --muted: #6b7599;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans KR', sans-serif;
+    min-height: 100vh;
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -10%, rgba(74,143,255,0.08), transparent),
+      repeating-linear-gradient(0deg, transparent, transparent 39px, rgba(42,48,80,0.3) 39px, rgba(42,48,80,0.3) 40px),
+      repeating-linear-gradient(90deg, transparent, transparent 39px, rgba(42,48,80,0.15) 39px, rgba(42,48,80,0.15) 40px);
+  }
+  .header {
+    text-align: center;
+    padding: 40px 20px 20px;
+    position: relative;
+  }
+  .header::after {
+    content: '';
+    display: block;
+    width: 200px;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    margin: 16px auto 0;
+  }
+  h1 {
+    font-family: 'Black Han Sans', sans-serif;
+    font-size: clamp(22px, 5vw, 36px);
+    background: linear-gradient(135deg, var(--gold2), var(--gold));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: 2px;
+    text-shadow: none;
+  }
+  .subtitle { color: var(--muted); font-size: 13px; margin-top: 6px; font-weight: 300; }
+
+  .container { max-width: 960px; margin: 0 auto; padding: 10px 16px 60px; }
+
+  /* 시세 입력 */
+  .section-title {
+    font-family: 'Black Han Sans', sans-serif;
+    font-size: 15px;
+    color: var(--gold);
+    letter-spacing: 2px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-title::before {
+    content: '';
+    display: inline-block;
+    width: 4px;
+    height: 16px;
+    background: var(--gold);
+    border-radius: 2px;
+  }
+
+  .price-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 10px;
+    margin-bottom: 28px;
+  }
+  .price-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    transition: border-color 0.2s;
+  }
+  .price-item:focus-within {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 1px rgba(201,168,76,0.2);
+  }
+  .price-label {
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .price-input {
+    background: transparent;
+    border: none;
+    color: var(--gold2);
+    font-size: 16px;
+    font-family: 'Noto Sans KR', sans-serif;
+    font-weight: 700;
+    width: 100%;
+    outline: none;
+  }
+  .price-input::placeholder { color: #3a4060; }
+  .price-unit { font-size: 11px; color: var(--muted); }
+
+  /* 날짜 표시 */
+  .date-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .date-badge {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 4px 14px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  #dateInput {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 4px 14px;
+    font-size: 12px;
+    color: var(--text);
+    font-family: 'Noto Sans KR', sans-serif;
+    outline: none;
+    cursor: pointer;
+  }
+
+  /* 제작 결과 카드 */
+  .result-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 14px;
+    margin-bottom: 28px;
+  }
+  .recipe-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    transition: transform 0.15s, border-color 0.15s;
+  }
+  .recipe-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(201,168,76,0.4);
+  }
+  .card-header {
+    background: var(--surface2);
+    padding: 12px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+  }
+  .card-name {
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--gold2);
+  }
+  .card-total {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .card-body { padding: 12px 16px; }
+  .mat-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 5px 0;
+    border-bottom: 1px solid rgba(42,48,80,0.5);
+    font-size: 13px;
+  }
+  .mat-row:last-child { border-bottom: none; }
+  .mat-name { color: var(--muted); }
+  .mat-qty { color: #8899cc; margin-left: 6px; font-size: 11px; }
+  .mat-price { color: var(--text); font-weight: 500; }
+  .note-text {
+    font-size: 11px;
+    color: #6b7599;
+    margin-top: 8px;
+    font-style: italic;
+  }
+  .total-row {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .total-label { font-size: 12px; color: var(--muted); }
+  .total-value { font-size: 20px; font-weight: 700; color: var(--gold2); }
+
+  /* 미입력 경고 */
+  .warn { color: #ff9a3c; font-size: 12px; }
+
+  .footer-note {
+    text-align: center;
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 30px;
+  }
+
+  /* 저장 버튼 */
+  .save-btn {
+    background: linear-gradient(135deg, var(--gold), #8b6914);
+    border: none;
+    border-radius: 8px;
+    color: #0a0c14;
+    font-family: 'Black Han Sans', sans-serif;
+    font-size: 14px;
+    letter-spacing: 1px;
+    padding: 10px 24px;
+    cursor: pointer;
+    transition: opacity 0.2s;
+    float: right;
+    margin-bottom: 12px;
+  }
+  .save-btn:hover { opacity: 0.85; }
+
+  .clear-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--muted);
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 13px;
+    padding: 9px 18px;
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s;
+    float: right;
+    margin-bottom: 12px;
+    margin-right: 8px;
+  }
+  .clear-btn:hover { border-color: var(--red); color: var(--red); }
+  .btn-row { overflow: hidden; margin-bottom: 8px; }
+
+  /* 히스토리 */
+  .history-list {
+    margin-top: 10px;
+  }
+  .history-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin-bottom: 8px;
+    font-size: 13px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+  .history-item:hover { border-color: var(--gold); }
+  .history-date { color: var(--gold); font-weight: 600; }
+  .history-preview { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .history-load { color: var(--blue); font-size: 12px; }
+  .del-btn {
+    background: none; border: none; cursor: pointer;
+    color: var(--muted); font-size: 16px; padding: 0 4px;
+    transition: color 0.15s;
+  }
+  .del-btn:hover { color: var(--red); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>⚔ 아이온 제작 계산기</h1>
+  <div class="subtitle">시세 입력 → 제작 원가 자동 계산</div>
+</div>
+
+<div class="container">
+
+  <!-- 날짜 -->
+  <div class="date-row">
+    <span class="date-badge">📅 시세 날짜</span>
+    <input type="text" id="dateInput" placeholder="예: 3월 1일" />
+  </div>
+
+  <!-- 시세 입력 -->
+  <div class="section-title">재료 시세 입력</div>
+  <div class="price-grid" id="priceGrid"></div>
+
+  <!-- 버튼 -->
+  <div class="btn-row">
+    <button class="save-btn" onclick="saveHistory()">💾 저장</button>
+    <button class="clear-btn" onclick="clearAll()">초기화</button>
+  </div>
+
+  <!-- 제작식 결과 -->
+  <div class="section-title" style="margin-top:8px;">제작 원가 계산</div>
+  <div class="result-grid" id="resultGrid"></div>
+
+  <!-- 히스토리 -->
+  <div class="section-title" style="margin-top:20px;">저장된 시세 기록</div>
+  <div class="history-list" id="historyList"></div>
+
+  <div class="footer-note">시세 변동 시 재료 가격만 수정하면 자동으로 재계산됩니다</div>
+</div>
+
+<script>
+// ─── 재료 목록 (시세 시트 기반) ───
+const materials = [
+  { id: 'od',         name: '오드',               default: 2699 },
+  { id: 'od_high',    name: '순도높은 오드',        default: 5200 },
+  { id: 'od_pure',    name: '순수한 오드',          default: 15000 },
+  { id: 'od_shine',   name: '찬란한 오드',          default: 750000 },
+  { id: 'ori',        name: '오리하르콘 광석',       default: 600 },
+  { id: 'ori_high',   name: '순도높은 오리하르콘',   default: 989 },
+  { id: 'ori_pure',   name: '순수한 오리하르콘',     default: 12000 },
+  { id: 'ori_shine',  name: '찬란한 오리하르콘',     default: 760000 },
+  { id: 'sol',        name: '제련석',              default: 600 },
+  { id: 'sol_master', name: '장인의 제련석',         default: 12000 },
+  { id: 'sol_dalIn',  name: '달인의 제련석',         default: 3000 },
+];
+
+// 용해제 - 시세시트에 없으나 제작식에서 사용 (직접 입력)
+materials.push({ id: 'ori_solvent', name: '오리하르콘 융해제', default: 400 });
+
+// ─── 제작식 정의 ───
+const recipes = [
+  {
+    name: '오리하르콘 주괴',
+    mats: [
+      { id: 'ori', qty: 2, label: '오리하르콘 광석' },
+      { id: 'ori_solvent', qty: 1, label: '오리하르콘 융해제' },
+    ],
+    note: null,
+  },
+  {
+    name: '오리하르콘 가더',
+    mats: [
+      { id: '_ingot', qty: 3, label: '오리하르콘 주괴', computed: true },
+      { id: 'sol', qty: 5, label: '제련석' },
+      { id: 'od', qty: 2, label: '오드' },
+    ],
+    note: null,
+  },
+  {
+    name: '장인 오리하르콘 가더',
+    mats: [
+      { id: '_garder', qty: 1, label: '빛나는 오리하르콘 가더', computed: true, note: '*5개당 1개씩 빛난다고 가정' },
+      { id: 'sol_master', qty: 5, label: '장인의 제련석' },
+      { id: 'ori_high', qty: 6, label: '순도높은 오리하르콘 광석' },
+      { id: 'od_high', qty: 3, label: '순도 높은 오드' },
+    ],
+    note: '*5개당 1개씩 빛난다고 가정',
+  },
+  {
+    name: '달인 오리하르콘 가더',
+    mats: [
+      { id: '_garder_master', qty: 1, label: '장인 빛나는 오리하르콘 가더', computed: true, note: '*5개당 1개씩 빛난다고 가정' },
+      { id: 'sol_dalIn', qty: 5, label: '달인 제련석' },
+      { id: 'ori_pure', qty: 8, label: '순수한 오리하르콘 광석' },
+      { id: 'od_pure', qty: 4, label: '순수한 오드' },
+    ],
+    note: '*5개당 1개씩 빛난다고 가정',
+  },
+];
+
+// ─── 가격 상태 ───
+let prices = {};
+
+function getPrice(id) {
+  return parseFloat(prices[id]) || 0;
+}
+
+// 중간 계산값
+function getIngotCost() {
+  return getPrice('ori') * 2 + getPrice('ori_solvent') * 1;
+}
+function getGarderCost() {
+  return getIngotCost() * 3 + getPrice('sol') * 5 + getPrice('od') * 2;
+}
+function getMasterGarderCost() {
+  // 빛나는 오리하르콘 가더 = 가더 5개 평균 중 1개 빛남 → 비용: 가더 5개 비용
+  const shineGarder = getGarderCost() * 5; // 5개 만들어서 1개 빛남 가정
+  return shineGarder * 1 + getPrice('sol_master') * 5 + getPrice('ori_high') * 6 + getPrice('od_high') * 3;
+}
+function getDalinGarderCost() {
+  const shineMasterGarder = getMasterGarderCost() * 5;
+  return shineMasterGarder * 1 + getPrice('sol_dalIn') * 5 + getPrice('ori_pure') * 8 + getPrice('od_pure') * 4;
+}
+
+function computedCost(id) {
+  if (id === '_ingot') return getIngotCost();
+  if (id === '_garder') return getGarderCost() * 5; // 5개 → 1개 빛남
+  if (id === '_garder_master') return getMasterGarderCost() * 5;
+  return 0;
+}
+
+// ─── UI 생성 ───
+function buildPriceGrid() {
+  const grid = document.getElementById('priceGrid');
+  grid.innerHTML = '';
+  materials.forEach(m => {
+    const v = prices[m.id] !== undefined ? prices[m.id] : m.default;
+    prices[m.id] = v;
+    const div = document.createElement('div');
+    div.className = 'price-item';
+    div.innerHTML = `
+      <div class="price-label">${m.name}</div>
+      <input class="price-input" type="number" id="p_${m.id}" value="${v}" placeholder="0" min="0" />
+      <div class="price-unit">킨나</div>
+    `;
+    grid.appendChild(div);
+  });
+  // 이벤트
+  materials.forEach(m => {
+    document.getElementById(`p_${m.id}`).addEventListener('input', e => {
+      prices[m.id] = parseFloat(e.target.value) || 0;
+      renderResults();
+    });
+  });
+}
+
+function fmt(n) {
+  if (!n) return '0';
+  return Math.round(n).toLocaleString('ko-KR');
+}
+
+function renderResults() {
+  const grid = document.getElementById('resultGrid');
+  grid.innerHTML = '';
+
+  const costFns = [getIngotCost, getGarderCost, getMasterGarderCost, getDalinGarderCost];
+
+  recipes.forEach((recipe, i) => {
+    const total = costFns[i]();
+    const card = document.createElement('div');
+    card.className = 'recipe-card';
+
+    let matsHTML = '';
+    recipe.mats.forEach(m => {
+      let unitPrice, rowTotal;
+      if (m.computed) {
+        // 중간 재료
+        unitPrice = computedCost(m.id);
+        rowTotal = unitPrice * m.qty;
+        matsHTML += `
+          <div class="mat-row">
+            <span><span class="mat-name">${m.label}</span><span class="mat-qty">×${m.qty}</span></span>
+            <span class="mat-price">${fmt(rowTotal)} K</span>
+          </div>`;
+      } else {
+        unitPrice = getPrice(m.id);
+        rowTotal = unitPrice * m.qty;
+        matsHTML += `
+          <div class="mat-row">
+            <span><span class="mat-name">${m.label}</span><span class="mat-qty">×${m.qty}</span></span>
+            <span class="mat-price">${fmt(rowTotal)} K</span>
+          </div>`;
+      }
+    });
+
+    if (recipe.note) {
+      matsHTML += `<div class="note-text">${recipe.note}</div>`;
+    }
+
+    card.innerHTML = `
+      <div class="card-header">
+        <span class="card-name">${recipe.name}</span>
+      </div>
+      <div class="card-body">
+        ${matsHTML}
+        <div class="total-row">
+          <span class="total-label">총 제작 원가</span>
+          <span class="total-value">${fmt(total)} K</span>
+        </div>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+// ─── 저장/히스토리 ───
+function saveHistory() {
+  const date = document.getElementById('dateInput').value || new Date().toLocaleDateString('ko-KR');
+  const history = JSON.parse(localStorage.getItem('aion_history') || '[]');
+  history.unshift({ date, prices: { ...prices }, saved: new Date().toISOString() });
+  if (history.length > 20) history.pop();
+  localStorage.setItem('aion_history', JSON.stringify(history));
+  renderHistory();
+  // 간단한 피드백
+  const btn = document.querySelector('.save-btn');
+  btn.textContent = '✅ 저장됨!';
+  setTimeout(() => btn.textContent = '💾 저장', 1500);
+}
+
+function clearAll() {
+  if (!confirm('입력값을 초기화할까요?')) return;
+  materials.forEach(m => { prices[m.id] = m.default; });
+  buildPriceGrid();
+  renderResults();
+}
+
+function loadHistory(item) {
+  prices = { ...item.prices };
+  document.getElementById('dateInput').value = item.date;
+  buildPriceGrid();
+  renderResults();
+}
+
+function deleteHistory(idx) {
+  const history = JSON.parse(localStorage.getItem('aion_history') || '[]');
+  history.splice(idx, 1);
+  localStorage.setItem('aion_history', JSON.stringify(history));
+  renderHistory();
+}
+
+function renderHistory() {
+  const history = JSON.parse(localStorage.getItem('aion_history') || '[]');
+  const list = document.getElementById('historyList');
+  if (!history.length) {
+    list.innerHTML = '<div style="color:var(--muted);font-size:13px;padding:10px 0;">저장된 기록이 없습니다.</div>';
+    return;
+  }
+  list.innerHTML = history.map((item, i) => `
+    <div class="history-item" onclick="loadHistory(${i})">
+      <div>
+        <div class="history-date">${item.date}</div>
+        <div class="history-preview">오드 ${fmt(item.prices.od)}K · 오리 ${fmt(item.prices.ori)}K · 제련석 ${fmt(item.prices.sol)}K</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span class="history-load">불러오기</span>
+        <button class="del-btn" onclick="event.stopPropagation();deleteHistory(${i})">✕</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ─── 초기화 ───
+materials.forEach(m => { prices[m.id] = m.default; });
+buildPriceGrid();
+renderResults();
+renderHistory();
+</script>
+</body>
+</html>
